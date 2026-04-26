@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EV-PROMOTION | OFFICIAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --gold: #B8860B; --light-gold: #FCF6BA; --bg: #FDF5E6; }
+        body { background: var(--bg); color: #544010; font-family: 'Segoe UI', sans-serif; font-weight: 800; overflow-x: hidden; }
+        
+        .gold-bg { background: linear-gradient(135deg, #BF953F 0%, #FCF6BA 45%, #B38728 100%); color: #fff; position: relative; overflow: hidden; }
+        .gold-bg::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent); transform: rotate(45deg); animation: shine 3s infinite; }
+        
+        @keyframes shine { 0% { transform: translateX(-100%) rotate(45deg); } 100% { transform: translateX(100%) rotate(45deg); } }
+
+        .glass-card { background: rgba(255, 255, 255, 0.95); border: 2px solid var(--gold); border-radius: 25px; box-shadow: 0 10px 25px rgba(184, 134, 11, 0.2); transition: 0.3s; }
+        .glass-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(184, 134, 11, 0.3); }
+
+        .nav-bar { position: fixed; bottom: 0; width: 100%; background: #fff; border-top: 4px solid var(--gold); display: flex; justify-content: space-around; padding: 15px 0 30px; z-index: 1000; border-radius: 25px 25px 0 0; box-shadow: 0 -10px 20px rgba(0,0,0,0.1); }
+        
+        .nav-btn { font-size: 20px; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); color: #888; text-align: center; position: relative; }
+        .nav-btn i { transition: 0.5s; }
+        .nav-btn.active { color: var(--gold); transform: translateY(-10px); }
+        .nav-btn.active i { transform: rotateY(360deg); color: var(--gold); }
+        .nav-btn.active::after { content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); width: 6px; height: 6px; background: var(--gold); border-radius: 50%; }
+
+        .tab-content { display: none; padding-bottom: 120px; animation: slideUp 0.4s ease-out; }
+        .tab-content.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        table { width: 100%; border-radius: 15px; overflow: hidden; margin-top: 15px; }
+        th { background: var(--gold); color: white; padding: 12px; font-size: 11px; text-transform: uppercase; }
+        td { background: white; padding: 12px; border-bottom: 1px solid #eee; font-size: 11px; text-align: center; }
+        tr:last-child td { border: none; }
+
+        .vip-card-img { transition: 0.5s; }
+        .glass-card:hover .vip-card-img { transform: scale(1.1) rotate(2deg); }
+
+        #task-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        .loader-ring { border: 8px solid #f3f3f3; border-top: 8px solid var(--gold); border-radius: 50%; width: 120px; height: 120px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        input, select { border: 2px solid #e2e2e2 !important; padding: 12px; border-radius: 12px; width: 100%; transition: 0.3s; outline: none; }
+        input:focus { border-color: var(--gold) !important; box-shadow: 0 0 10px rgba(184,134,11,0.2); }
+        .collapsible-content { display: none; }
+        .collapsible-content.open { display: block; animation: fadeIn 0.3s; }
+
+        /* Video Styles */
+        .video-container { width: 100%; border-radius: 20px; overflow: hidden; border: 3px solid var(--gold); margin-top: 15px; background: #000; position: relative; }
+        .video-container video { width: 100%; display: block; }
+        .video-overlay-text { position: absolute; bottom: 10px; left: 10px; color: white; background: rgba(184, 134, 11, 0.7); padding: 2px 10px; border-radius: 10px; font-size: 10px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <div id="task-overlay">
+        <div class="loader-ring mb-6"></div>
+        <h2 class="text-2xl font-black italic text-white">PROMOTING...</h2>
+        <div class="text-4xl font-black text-white mt-4" id="timer-display">30</div>
+    </div>
+
+    <div id="auth-screen" class="p-6 max-w-md mx-auto min-h-screen flex flex-col justify-center">
+        <div id="login-box" class="glass-card p-8 text-center">
+            <div class="w-20 h-20 gold-bg rounded-full mx-auto mb-4 flex items-center justify-center shadow-lg">
+                <i class="fas fa-bolt text-3xl"></i>
+            </div>
+            <h2 class="text-3xl font-black text-[#B8860B] mb-6 italic uppercase">Login</h2>
+            <input type="text" id="l-phone" placeholder="Phone Number">
+            <input type="password" id="l-pass" placeholder="Password">
+            <button onclick="handleAuth('login')" class="gold-bg w-full py-4 rounded-2xl font-black text-xl mt-4 shadow-xl">LOGIN</button>
+            <p class="mt-6 text-sm">New member? <span onclick="toggleAuth()" class="underline text-[#B8860B] cursor-pointer">Register Now</span></p>
+        </div>
+
+        <div id="reg-box" class="glass-card p-8 text-center hidden">
+            <h2 class="text-3xl font-black text-[#B8860B] mb-6 italic uppercase">Join Us</h2>
+            <input type="text" id="r-phone" placeholder="Phone Number">
+            <input type="password" id="r-pass" placeholder="Password">
+            <input type="password" id="r-pin" placeholder="Withdraw PIN (4 digits)" maxlength="4">
+            <input type="text" id="r-ref" placeholder="Inviter ID (Required)">
+            <button onclick="handleAuth('register')" class="gold-bg w-full py-4 rounded-2xl font-black text-xl mt-2 shadow-xl">SIGN UP</button>
+            <p class="mt-6 text-sm"><span onclick="toggleAuth()" class="underline text-[#B8860B] cursor-pointer">Back to Login</span></p>
+        </div>
+    </div>
+
+    <div id="app-ui" class="hidden max-w-md mx-auto min-h-screen">
+        <div class="p-6 sticky top-0 bg-[#FDF5E6] z-50">
+            <div class="gold-bg p-8 rounded-[35px] flex justify-between items-center shadow-2xl">
+                <div>
+                    <p class="text-[10px] font-black opacity-80 uppercase tracking-widest">Total Balance</p>
+                    <h2 class="text-4xl font-black italic"><span id="balance">0.00</span> <small class="text-sm">ETB</small></h2>
+                </div>
+                <div id="vip-tag" class="bg-white/20 backdrop-blur-md border border-white/30 text-white px-4 py-2 rounded-2xl font-black text-xs">VIP 0</div>
+            </div>
+        </div>
+
+        <div id="home" class="tab-content active px-6">
+            <div class="video-container shadow-xl">
+                <video autoplay muted loop playsinline>
+                    <source src="https://assets.mixkit.co/videos/preview/mixkit-loading-an-electric-car-at-a-station-40078-large.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <div class="video-overlay-text"><i class="fas fa-charging-station mr-1"></i> EV Charging in Progress...</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mt-4">
+                <button onclick="toggleCollapse('deposit-box')" class="gold-bg py-5 rounded-3xl font-black text-xs shadow-lg flex flex-col items-center gap-2"><i class="fas fa-plus-circle text-xl"></i> DEPOSIT</button>
+                <button onclick="toggleCollapse('withdraw-box')" class="bg-black text-white py-5 rounded-3xl font-black text-xs shadow-lg flex flex-col items-center gap-2"><i class="fas fa-arrow-circle-down text-xl text-gold"></i> WITHDRAW</button>
+            </div>
+
+            <div id="deposit-box" class="collapsible-content glass-card p-5 mt-4">
+                <h3 class="font-black text-[#B8860B] mb-3 uppercase italic border-b pb-2 text-center text-sm">Payment Details</h3>
+                <div class="text-[11px] mb-4 p-4 bg-orange-50 rounded-2xl space-y-3">
+                    <div class="flex justify-between items-center"><span><b>CBE:</b> 1000585378198</span> <span onclick="copyText('1000585378198')" class="copy-badge">COPY</span></div>
+                    <div class="flex justify-between items-center"><span><b>Telebirr:</b> 0937813516</span> <span onclick="copyText('0937813516')" class="copy-badge">COPY</span></div>
+                    <p class="text-center font-bold text-gray-500">Name: Abreham Nibret Alemu</p>
+                </div>
+                <input type="number" id="d-amount" placeholder="Enter Amount">
+                <input type="text" id="d-tid" placeholder="Transaction ID (TxID)">
+                <button onclick="submitDeposit()" class="gold-bg w-full py-4 rounded-xl font-black mt-2 shadow-lg">SUBMIT PROOF</button>
+            </div>
+
+            <div id="withdraw-box" class="collapsible-content glass-card p-5 mt-4">
+                <h3 class="font-black text-[#B8860B] mb-2 uppercase italic text-center">Withdrawal</h3>
+                <p class="text-[10px] text-red-500 text-center font-bold mb-4 italic">8:00 AM - 6:00 PM | Min: 200 ETB</p>
+                <input type="number" id="w-amount" placeholder="Amount">
+                <select id="w-bank"><option>CBE</option><option>Telebirr</option><option>Abyssinia</option></select>
+                <input type="text" id="w-acc" placeholder="Account Number">
+                <input type="password" id="w-pin" placeholder="Security PIN" maxlength="4">
+                <button onclick="submitWithdraw()" class="bg-black text-white w-full py-4 rounded-xl font-black mt-2 shadow-lg">WITHDRAW NOW</button>
+            </div>
+
+            <div class="mt-8 space-y-3">
+                <h4 class="text-center font-black text-xs text-gold uppercase tracking-widest">Support Center</h4>
+                <a href="https://t.me/Evepromotion" target="_blank" class="flex items-center justify-between bg-white p-4 rounded-2xl border-2 border-gold shadow-sm hover:scale-105 transition-transform">
+                   <div class="flex items-center gap-3"><i class="fab fa-telegram text-2xl text-blue-500"></i> <span class="font-black text-xs">Official Channel</span></div>
+                   <i class="fas fa-chevron-right text-gold"></i>
+                </a>
+                <a href="https://t.me/Evpcustomerservice" target="_blank" class="flex items-center justify-between bg-white p-4 rounded-2xl border-2 border-gold shadow-sm hover:scale-105 transition-transform">
+                   <div class="flex items-center gap-3"><i class="fas fa-headset text-2xl text-green-500"></i> <span class="font-black text-xs">Customer Service</span></div>
+                   <i class="fas fa-chevron-right text-gold"></i>
+                </a>
+            </div>
+        </div>
+
+        <div id="vip" class="tab-content px-6">
+            <div id="vip-list" class="space-y-6 mt-6"></div>
+        </div>
+
+        <div id="task" class="tab-content px-6"><div id="task-list" class="space-y-4 mt-6"></div></div>
+
+        <div id="team" class="tab-content px-6">
+            <div class="glass-card p-5 mt-4 min-h-[400px]">
+                <div class="gold-bg p-4 rounded-2xl text-center mb-6">
+                    <h3 class="text-lg font-black italic">MY TEAM</h3>
+                    <p class="text-[10px] opacity-80 uppercase">Total Members & Commissions</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="team-table">
+                        <thead>
+                            <tr>
+                                <th>Phone</th>
+                                <th>Joined</th>
+                                <th>Earned</th>
+                            </tr>
+                        </thead>
+                        <tbody id="team-list-body"></tbody>
+                    </table>
+                </div>
+                <div id="team-empty" class="text-center py-20">
+                    <i class="fas fa-users text-4xl text-gray-200 mb-2"></i>
+                    <p class="text-xs text-gray-400 font-bold">No members yet</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="me" class="tab-content px-6">
+            <div class="glass-card p-6 mt-4 text-center">
+                <div class="w-16 h-16 bg-gray-100 rounded-full mx-auto mb-3 flex items-center justify-center border-2 border-gold">
+                    <i class="fas fa-user-tie text-2xl text-gold"></i>
+                </div>
+                <p id="my-phone" class="text-xl font-black text-[#B8860B]">09********</p>
+                <p id="my-id" class="text-[10px] font-bold opacity-40 mb-6 italic">ID: ---</p>
+                
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div class="bg-orange-50 p-4 rounded-2xl border-b-4 border-gold">
+                        <p class="text-[8px] uppercase font-black opacity-50">Team Earn</p>
+                        <h4 id="team-earn" class="font-black text-green-600">0.00</h4>
+                    </div>
+                    <div class="bg-orange-50 p-4 rounded-2xl border-b-4 border-gold">
+                        <p class="text-[8px] uppercase font-black opacity-50">Team Size</p>
+                        <h4 id="team-count" class="font-black">0</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border-2 border-dashed border-gold mb-6">
+                    <p class="text-[9px] font-black text-gold mb-2 uppercase">Your Referral Link</p>
+                    <p id="invite-box" class="text-[10px] text-blue-500 truncate mb-3 italic">...</p>
+                    <button onclick="copyInvite()" class="gold-bg w-full py-3 rounded-xl font-black text-xs shadow-md">COPY LINK</button>
+                </div>
+
+                <h4 class="text-left font-black text-[10px] uppercase text-gold mb-3">Transaction Logs</h4>
+                <div id="history-container" class="space-y-3 max-h-60 overflow-y-auto"></div>
+
+                <button onclick="secureLogout()" class="mt-8 text-red-500 font-black text-xs uppercase tracking-tighter"><i class="fas fa-power-off mr-2"></i> Secure Logout</button>
+            </div>
+        </div>
+
+        <nav class="nav-bar">
+            <button onclick="showTab('home')" class="nav-btn active" id="btn-home"><i class="fas fa-home"></i><br><span class="text-[9px] font-black">Home</span></button>
+            <button onclick="showTab('vip')" class="nav-btn" id="btn-vip"><i class="fas fa-crown"></i><br><span class="text-[9px] font-black">Invest</span></button>
+            <button onclick="showTab('task')" class="nav-btn" id="btn-task"><i class="fas fa-tasks"></i><br><span class="text-[9px] font-black">Task</span></button>
+            <button onclick="showTab('team')" class="nav-btn" id="btn-team"><i class="fas fa-users"></i><br><span class="text-[9px] font-black">Team</span></button>
+            <button onclick="showTab('me')" class="nav-btn" id="btn-me"><i class="fas fa-user-circle"></i><br><span class="text-[9px] font-black">Me</span></button>
+        </nav>
+    </div>
+
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyDgO33lgrvh7_nzpO-x60GJYrvqCJ7yZ2g", databaseURL: "https://evpapp-354e3-default-rtdb.firebaseio.com", projectId: "evpapp-354e3" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        let currentUser = null, uData = {};
+
+        const vips = [
+            {id:1, name:"Tesla Model 3", p:1000, d:50, img:"https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=400"},
+            {id:2, name:"BYD Han EV", p:2000, d:100, img:"https://images.unsplash.com/photo-1619767886558-efdc259cde1a?w=400"},
+            {id:3, name:"Lucid Air", p:3000, d:150, img:"https://images.unsplash.com/photo-1617788138017-80ad40651399?w=400"},
+            {id:4, name:"Rivian R1T", p:4000, d:200, img:"https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?w=400"},
+            {id:5, name:"Porsche Taycan", p:5000, d:250, img:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=400"},
+            {id:6, name:"BMW i7", p:10000, d:500, img:"https://images.unsplash.com/photo-1555215695-3004980ad54e?w=400"},
+            {id:7, name:"NIO ET7", p:20000, d:1000, img:"https://images.unsplash.com/photo-1593941707882-a5bba14938c7?w=400"},
+            {id:8, name:"Audi e-tron GT", p:30000, d:1500, img:"https://images.unsplash.com/photo-1614200187524-dc4b892acf16?w=400"},
+            {id:9, name:"Mercedes EQS", p:40000, d:2000, img:"https://images.unsplash.com/photo-1622245317246-210e118bd3b0?w=400"},
+            {id:10, name:"Rimac Nevera", p:100000, d:5000, img:"https://images.unsplash.com/photo-1603584173870-7f13702c42ad?w=400"}
+        ];
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('btn-'+id).classList.add('active');
+            if(id === 'team') loadTeamMembers();
+        }
+
+        function toggleCollapse(id) {
+            const el = document.getElementById(id);
+            const open = el.classList.contains('open');
+            document.querySelectorAll('.collapsible-content').forEach(c => c.classList.remove('open'));
+            if(!open) el.classList.add('open');
+        }
+
+        async function handleAuth(type) {
+            const ph = document.getElementById(type==='login'?'l-phone':'r-phone').value.trim();
+            const pw = document.getElementById(type==='login'?'l-pass':'r-pass').value.trim();
+            if(!ph || !pw) return alert("All fields required!");
+            
+            const s = await db.ref('users/'+ph).once('value');
+            if(type === 'register') {
+                const ref = document.getElementById('r-ref').value.trim();
+                const pin = document.getElementById('r-pin').value.trim();
+                if(s.exists()) return alert("Already registered!");
+                const myID = "EV" + Math.floor(1000 + Math.random()*9000);
+                await db.ref('users/'+ph).set({ password:pw, pin:pin, balance:0, vip:0, myRefID:myID, referrer:ref, teamEarn:0, teamCount:0, joinedAt: new Date().toLocaleDateString() });
+                alert("Success!"); toggleAuth();
+            } else {
+                if(s.exists() && s.val().password === pw) startApp(ph);
+                else alert("Wrong credentials!");
+            }
+        }
+
+        function startApp(ph) {
+            currentUser = ph; localStorage.setItem('ev_u', ph);
+            document.getElementById('auth-screen').style.display='none';
+            document.getElementById('app-ui').classList.remove('hidden');
+            db.ref('users/'+ph).on('value', snap => {
+                uData = snap.val() || uData;
+                updateUI(); renderVIPList(); renderTaskList(); fetchHistory();
+            });
+        }
+
+        function updateUI() {
+            document.getElementById('balance').innerText = (uData.balance || 0).toFixed(2);
+            document.getElementById('team-earn').innerText = (uData.teamEarn || 0).toFixed(2);
+            document.getElementById('team-count').innerText = uData.teamCount || 0;
+            document.getElementById('vip-tag').innerText = "VIP " + uData.vip;
+            document.getElementById('my-phone').innerText = currentUser;
+            document.getElementById('my-id').innerText = "ID: " + uData.myRefID;
+            document.getElementById('invite-box').innerText = window.location.origin + window.location.pathname + "?ref=" + uData.myRefID;
+        }
+
+        async function loadTeamMembers() {
+            const snap = await db.ref('users').orderByChild('referrer').equalTo(uData.myRefID).once('value');
+            const tbody = document.getElementById('team-list-body');
+            tbody.innerHTML = "";
+            let count = 0, earn = 0;
+            snap.forEach(child => {
+                count++;
+                const m = child.val();
+                let comm = m.vip > 0 ? (vips.find(v => v.id == m.vip).p * 0.1) : 0;
+                earn += comm;
+                tbody.innerHTML += `<tr><td>${child.key.slice(0,4)}***</td><td>${m.joinedAt || '---'}</td><td class="text-green-600 font-bold">${comm.toFixed(1)}</td></tr>`;
+            });
+            document.getElementById('team-empty').style.display = count > 0 ? 'none' : 'block';
+            db.ref('users/'+currentUser).update({ teamCount: count, teamEarn: earn });
+        }
+
+        function renderVIPList() {
+            const container = document.getElementById('vip-list');
+            container.innerHTML = vips.map(v => {
+                const owned = uData.vip == v.id;
+                return `<div class="glass-card overflow-hidden">
+                    <img src="${v.img}" class="w-full h-40 object-cover vip-card-img">
+                    <div class="p-4 flex justify-between items-center">
+                        <div><h4 class="font-black text-xs text-gold uppercase">${v.name}</h4><p class="font-black text-sm">${v.p} ETB</p></div>
+                        <button onclick="${owned ? '' : `buyVIP(${v.id},${v.p})`}" class="${owned ? 'bg-green-500' : 'gold-bg'} px-6 py-2 rounded-xl text-[10px] font-black">${owned ? 'ACTIVE' : 'INVEST'}</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderTaskList() {
+            const container = document.getElementById('task-list');
+            container.innerHTML = vips.map(v => {
+                const canDo = uData.vip == v.id;
+                return `<div class="glass-card p-4 flex justify-between items-center bg-white ${canDo ? '' : 'opacity-30'}">
+                    <div class="flex items-center gap-3"><div class="w-10 h-10 gold-bg rounded-lg flex items-center justify-center"><i class="fas fa-play text-xs"></i></div><p class="font-black text-[10px]">MISSION VIP ${v.id}</p></div>
+                    ${canDo ? `<button onclick="doTask(${v.d})" class="gold-bg px-5 py-2 rounded-xl text-[9px] font-black">START</button>` : `<i class="fas fa-lock text-gold"></i>`}
+                </div>`;
+            }).join('');
+        }
+
+        function doTask(profit) {
+            const today = new Date().toDateString();
+            if(uData.lastT === today) return alert("Already done today!");
+            document.getElementById('task-overlay').style.display = 'flex';
+            let s = 30;
+            const t = setInterval(async () => {
+                s--; document.getElementById('timer-display').innerText = s;
+                if(s <= 0) {
+                    clearInterval(t);
+                    await db.ref('users/'+currentUser).update({ balance: (uData.balance || 0) + profit, lastT: today });
+                    document.getElementById('task-overlay').style.display = 'none';
+                    alert("Success! Profit added.");
+                }
+            }, 1000);
+        }
+
+        async function buyVIP(id, price) {
+            if(uData.balance < price) return alert("Insufficient Balance!");
+            if(confirm("Confirm Investment?")) {
+                await db.ref('users/'+currentUser).update({ balance: uData.balance - price, vip: id });
+                alert("VIP Activated!");
+            }
+        }
+
+        function submitDeposit() {
+            const amt = document.getElementById('d-amount').value, tid = document.getElementById('d-tid').value;
+            if(!amt || !tid) return alert("Fill all!");
+            db.ref('deposits').push({ phone: currentUser, amount: parseFloat(amt), tid, status: 'pending', timestamp: Date.now() });
+            alert("Submitted!");
+        }
+
+        function submitWithdraw() {
+            const amt = parseFloat(document.getElementById('w-amount').value), pin = document.getElementById('w-pin').value;
+            const h = new Date().getHours();
+            if(h < 8 || h > 18) return alert("Closed! 8AM-6PM only.");
+            if(!amt || amt < 200 || uData.balance < amt || pin !== uData.pin) return alert("Invalid request or balance!");
+            db.ref('withdrawals').push({ phone: currentUser, amount: amt, bank: document.getElementById('w-bank').value, acc: document.getElementById('w-acc').value, status: 'pending', timestamp: Date.now() });
+            db.ref('users/'+currentUser).update({ balance: uData.balance - amt });
+            alert("Withdrawal Pending!");
+        }
+
+        async function fetchHistory() {
+            const dS = await db.ref('deposits').orderByChild('phone').equalTo(currentUser).once('value');
+            const wS = await db.ref('withdrawals').orderByChild('phone').equalTo(currentUser).once('value');
+            let all = [];
+            dS.forEach(s => all.push({...s.val(), type: 'Deposit'}));
+            wS.forEach(s => all.push({...s.val(), type: 'Withdraw'}));
+            all.sort((a,b) => b.timestamp - a.timestamp);
+            document.getElementById('history-container').innerHTML = all.map(i => `
+                <div class="flex justify-between items-center p-3 bg-white rounded-xl border-l-4 border-gold shadow-sm">
+                    <div class="text-left"><p class="text-[9px] font-black uppercase">${i.type}</p><p class="text-[8px] opacity-40">${new Date(i.timestamp).toLocaleDateString()}</p></div>
+                    <div class="text-right"><p class="text-xs font-black ${i.type=='Deposit'?'text-green-600':'text-red-500'}">${i.amount} ETB</p><p class="text-[8px] uppercase font-bold">${i.status}</p></div>
+                </div>`).join('');
+        }
+
+        function toggleAuth() { document.getElementById('login-box').classList.toggle('hidden'); document.getElementById('reg-box').classList.toggle('hidden'); }
+        function copyText(t) { navigator.clipboard.writeText(t); alert("Copied!"); }
+        function copyInvite() { copyText(document.getElementById('invite-box').innerText); }
+        function secureLogout() { localStorage.clear(); window.location.reload(); }
+
+        window.onload = () => {
+            const u = localStorage.getItem('ev_u');
+            if(u) startApp(u);
+            const ref = new URLSearchParams(window.location.search).get('ref');
+            if(ref) { toggleAuth(); document.getElementById('r-ref').value = ref; }
+        }
+    </script>
+</body>
+</html>
